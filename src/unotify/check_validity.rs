@@ -1,5 +1,5 @@
 use core::ffi::c_int;
-use std::{error::Error, fmt::Display};
+use std::{error::Error, fmt::Display, os::fd::RawFd};
 
 use libc::{ENOENT, Ioctl};
 
@@ -30,7 +30,7 @@ impl Error for CheckValidityError {}
 /// To make the target ignore all signals, except for `SIGKILL`, until the supervisor returns, use
 /// [`FilterWithListenerFlags::ignore_non_fatal_signals`](crate::FilterWithListenerFlags)
 pub fn check_validity(
-    descriptor: i32,
+    descriptor: RawFd,
     notification: &SeccompNotif,
 ) -> Result<bool, CheckValidityError> {
     match unsafe {

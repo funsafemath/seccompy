@@ -1,5 +1,5 @@
 use core::ffi::c_int;
-use std::{error::Error, fmt::Display};
+use std::{error::Error, fmt::Display, os::fd::RawFd};
 
 use libc::{ENOENT, Ioctl};
 
@@ -33,7 +33,7 @@ impl Error for ReceiveNotificationError {}
 /// Receive a `SeccompNotif` event
 ///
 /// If no such event is currently pending, the operation blocks until an event occurs.
-pub fn receive_notification(descriptor: c_int) -> Result<SeccompNotif, ReceiveNotificationError> {
+pub fn receive_notification(descriptor: RawFd) -> Result<SeccompNotif, ReceiveNotificationError> {
     let mut notification = SeccompNotif {
         id: 0,
         pid: 0,

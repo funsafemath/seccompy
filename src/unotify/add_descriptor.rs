@@ -1,5 +1,5 @@
 use core::ffi::c_int;
-use std::{error::Error, fmt::Display};
+use std::{error::Error, fmt::Display, os::fd::RawFd};
 
 use libc::{
     EBADF, EBUSY, EMFILE, ENOENT, Ioctl, O_CLOEXEC, SECCOMP_ADDFD_FLAG_SEND,
@@ -59,7 +59,7 @@ impl Error for AddDescriptorError {}
 #[derive(Default, Debug, Clone, Copy)]
 pub struct AddDescriptorOptions {
     /// When allocating the file descriptor in the target, use the file descriptor number specified in the newfd field.
-    pub target_descriptor_number: Option<c_int>,
+    pub target_descriptor_number: Option<RawFd>,
 
     /// Perform the equivalent of `SECCOMP_IOCTL_NOTIF_ADDFD` plus `SECCOMP_IOCTL_NOTIF_SEND` as an atomic operation.
     /// On successful invocation, the target process's errno will be 0
@@ -84,7 +84,7 @@ impl AddDescriptorOptions {
         flags as u32
     }
 
-    fn descriptor(&self) -> c_int {
+    fn descriptor(&self) -> RawFd {
         self.target_descriptor_number.unwrap_or_default()
     }
 
@@ -103,11 +103,11 @@ impl AddDescriptorOptions {
 // TODO: split into `add_descriptor_to_target` and `add_descriptor_to_target_and_respond` that consumes `self`?
 // the problem is that on failure `add_descriptor_to_target_and_respond` must return `self` instead of dropping it
 pub fn add_descriptor_to_target(
-    descriptor: c_int,
+    descriptor: RawFd,
     notification: &SeccompNotif,
-    source_descriptor: c_int,
+    source_descriptor: RawFd,
     options: AddDescriptorOptions,
-) -> Result<c_int, AddDescriptorError> {
+) -> Result<RawFd, AddDescriptorError> {
     let add_descriptor_request = SeccompNotifAddDescriptor {
         id: notification.id,
         flags: options.request_flags(),

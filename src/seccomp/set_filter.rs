@@ -1,5 +1,9 @@
 use core::ffi::c_int;
-use std::{error::Error, fmt::Display};
+use std::{
+    error::Error,
+    fmt::Display,
+    os::fd::{FromRawFd, OwnedFd, RawFd},
+};
 
 use libc::{EACCES, EBUSY, EINVAL, ENOMEM, ESRCH, pid_t};
 
@@ -150,6 +154,9 @@ pub fn set_filter(flags: FilterFlags, bpf_code: &[BpfInstruction]) -> Result<(),
 /// These may be helpful: [`FilterWithListenerFlags::ignore_non_fatal_signals`](FilterWithListenerFlags),
 /// [`FilterAction::UserNotif`](crate::FilterAction::UserNotif)
 ///
+/// Dropping the descriptor will result in system calls being responded with ENOSYS
+///
+/// ## Warning
 /// Beware of TOCTOU and other pitfalls if using it for anything sandboxing-related.
 /// Read the `seccomp_unotify(2)` manpage for more information.
 ///
@@ -183,9 +190,10 @@ pub fn set_filter(flags: FilterFlags, bpf_code: &[BpfInstruction]) -> Result<(),
 pub fn set_filter_with_listener(
     flags: FilterWithListenerFlags,
     bpf_code: &[BpfInstruction],
-) -> Result<c_int, SetFilterError> {
+) -> Result<OwnedFd, SetFilterError> {
     match seccomp(Operation::SetModeFilter(flags.into(), bpf_code)) {
         -1 => Err(SetFilterError::from(crate::error::errno())),
-        descriptor => Ok(descriptor as c_int),
+        // SAFETY: the kernel returns an error or a valid descritor. The error is already matched, so we have a descriptor here
+        descriptor => Ok(unsafe { OwnedFd::from_raw_fd(descriptor as _) }),
     }
 }

@@ -1,5 +1,5 @@
 use core::ffi::c_int;
-use std::{error::Error, fmt::Display};
+use std::{error::Error, fmt::Display, os::fd::RawFd};
 
 use libc::{ENOENT, Ioctl, SECCOMP_USER_NOTIF_FLAG_CONTINUE};
 
@@ -13,6 +13,7 @@ pub enum SendResponseError {
     /// Any error that's generally not returned for a given operation as per the `seccomp_unotify(2)` manpage
     Unknown(c_int),
     // there are also EINPROGRESS and EINVAL errors, but they can't happen in the current implementation
+    // TODO: okay, actually they can, since libc types are trivially copyable, and you can reply twice; fix this
 }
 
 impl Display for SendResponseError {
@@ -31,7 +32,7 @@ impl Display for SendResponseError {
 impl Error for SendResponseError {}
 
 pub fn send_response(
-    descriptor: c_int,
+    descriptor: RawFd,
     response: SeccompNotifResponse,
 ) -> Result<(), SendResponseError> {
     match unsafe {

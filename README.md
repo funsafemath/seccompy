@@ -102,7 +102,7 @@ use std::{
     error::Error,
     fs::File,
     io::{self, IoSlice, Seek, Write},
-    os::unix::net::{AncillaryData, SocketAncillary, UnixStream},
+    os::{fd::AsRawFd, unix::net::{AncillaryData, SocketAncillary, UnixStream}},
     process::Command,
     thread,
 };
@@ -133,14 +133,14 @@ fn target(tx: UnixStream) -> Result<(), Box<dyn Error>> {
 
     let mut ancillary_buffer = [0; 32];
     let mut ancillary = SocketAncillary::new(&mut ancillary_buffer[..]);
-    ancillary.add_fds(&[descriptor]);
+    ancillary.add_fds(&[descriptor.as_raw_fd()]);
 
     // We must send some real data to be able to send ancillary data
     tx.send_vectored_with_ancillary(&[IoSlice::new(&[0; 1])], &mut ancillary)?;
 
     // close target's copy of the descriptor (optionally)
     // also the descriptor automatically gains the close_on_exec flag
-    unsafe { close(descriptor) };
+    drop(descriptor);
 
     let random_number = || {
         str::from_utf8(
